@@ -1,0 +1,25 @@
+name: EML Lab1 mathematical implementation checks
+on:
+  push:
+    branches: [edidada/mit-65940-f26-lab1-labs]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.11'
+      - shell: bash
+        run: |
+          set -euo pipefail
+          uv run --no-project --with 'torch==2.9.1+cpu' --index https://download.pytorch.org/whl/cpu python validation/check_lab1.py 2>&1 | tee lab1-checks.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eml-lab1-math-checks
+          path: lab1-checks.log
