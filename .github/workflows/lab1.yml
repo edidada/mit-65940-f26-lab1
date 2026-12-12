@@ -17,9 +17,14 @@ jobs:
       - shell: bash
         run: |
           set -euo pipefail
-          uv run --no-project --with 'torch==2.9.1+cpu' --index https://download.pytorch.org/whl/cpu python validation/check_lab1.py 2>&1 | tee lab1-checks.log
+          uv run --no-project --with 'torch==2.9.1+cpu' --with matplotlib --with pandas --index https://download.pytorch.org/whl/cpu python validation/check_lab1.py 2>&1 | tee lab1-checks.log
+          uv run --no-project --with matplotlib --with pandas python validation/check_roofline.py 2>&1 | tee roofline-checks.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: eml-lab1-math-checks
-          path: lab1-checks.log
+          path: |
+            lab1-checks.log
+            roofline-checks.log
+            validation-output
+
