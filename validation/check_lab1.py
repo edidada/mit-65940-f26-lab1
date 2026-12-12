@@ -10,7 +10,7 @@ def load(name):
     notebook=json.loads((Path('lab1')/name).read_text())
     for cell in notebook['cells']:
         source=''.join(cell['source'])
-        if cell['cell_type']=='code' and any(('def '+n+'(') in source for n in ['gemm','gemm_mac','gemm_io','scaled_dot_product_attention','calc_attn_io','calc_attn_module_mac','gelu_tanh_python']):
+        if cell['cell_type']=='code' and any(('def '+n+'(') in source for n in ['gemm','gemm_mac','gemm_io','scaled_dot_product_attention','calc_attn_io','calc_attn_module_mac','calc_attn_module_io','gelu_tanh_python']):
             exec(compile(source,name,'exec'),scope)
     return scope
 
@@ -18,7 +18,7 @@ def load(name):
 class Check(unittest.TestCase):
     def test_notebook_variants(self):
         a,b=load('lab1.ipynb'),load('lab1(colab).ipynb')
-        for fn in ['gemm','gemm_mac','gemm_io','scaled_dot_product_attention','calc_attn_mac','calc_attn_io','calc_attn_module_mac','gelu_tanh_python']:
+        for fn in ['gemm','gemm_mac','gemm_io','scaled_dot_product_attention','calc_attn_mac','calc_attn_io','calc_attn_module_mac','calc_attn_module_io','gelu_tanh_python']:
             self.assertEqual(a[fn].__code__.co_code,b[fn].__code__.co_code)
 
     def test_naive_rectangular_and_empty(self):
@@ -44,6 +44,15 @@ class Check(unittest.TestCase):
         # Longer cached history changes attention work, not projection work.
         self.assertEqual(fn(2,5,8,cfg)-fn(2,5,7,cfg),240)
         self.assertEqual(fn(1,1,1,cfg),312)
+
+    def test_prefill_module_traffic_model(self):
+        from types import SimpleNamespace
+        cfg=SimpleNamespace(hidden_size=8,num_attention_heads=4,num_key_value_heads=2,head_dim=3)
+        fn=load('lab1.ipynb')['calc_attn_module_io']
+        # B=1,L=1: X8,Q12,KV6,expandedKV12,score4,position3.
+        self.assertEqual(fn(1,1,1,cfg),692)
+        self.assertEqual(fn(2,1,1,cfg),1384)
+        with self.assertRaises(ValueError):fn(1,1,7,cfg)
 
     def test_attention_and_gradients(self):
         fn=load('lab1.ipynb')['scaled_dot_product_attention'];torch.manual_seed(7)
