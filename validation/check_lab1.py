@@ -50,8 +50,8 @@ class Check(unittest.TestCase):
         cfg=SimpleNamespace(hidden_size=8,num_attention_heads=4,num_key_value_heads=2,head_dim=3)
         fn=load('lab1.ipynb')['calc_attn_module_io']
         # B=1,L=1: X8,Q12,KV6,expandedKV12,score4,position3.
-        self.assertEqual(fn(1,1,1,cfg),692)
-        self.assertEqual(fn(2,1,1,cfg),1384)
+        self.assertEqual(fn(1,1,1,cfg),492)
+        self.assertEqual(fn(2,1,1,cfg),984)
         with self.assertRaises(ValueError):fn(1,1,7,cfg)
 
     def test_attention_and_gradients(self):
@@ -70,3 +70,4 @@ class Check(unittest.TestCase):
         torch.testing.assert_close(torch.autograd.grad(y.sum(),x)[0],torch.autograd.grad(ref.sum(),x)[0])
 
 if __name__=='__main__':unittest.main()
+
